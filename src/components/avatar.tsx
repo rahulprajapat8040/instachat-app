@@ -54,7 +54,7 @@ export const Avatar = ({ name, size = 40, online, src }: AvatarProps) => {
               width: indicatorSize,
               height: indicatorSize,
               borderRadius: indicatorSize / 2,
-              borderColor: online ? "#22c55e" : "#abadae",
+              backgroundColor: online ? "#22c55e" : "#abadae",
               bottom: 0,
               right: 0,
             },

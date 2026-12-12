@@ -1,16 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useRef, useState } from "react";
 import {
-    Animated,
-    Image,
-    Modal,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  Image,
+  Modal,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { styles } from "../assets/styles/StoryViewer.styles";
 import { UserStory } from "../types";
 import { Avatar } from "./avatar";
+
+const STORY_DURATION = 5000;
 
 interface StoryViewerProps {
   userStory: UserStory;
@@ -24,16 +27,43 @@ export const StoryViewer = ({ userStory, onClose }: StoryViewerProps) => {
 
   const story = userStory.stories[currentIndex];
 
-  const startProgress = () => {};
+  const startProgress = () => {
+    progressAnim.setValue(0);
+    animRef.current = Animated.timing(progressAnim, {
+      toValue: 1,
+      duration: STORY_DURATION,
+      useNativeDriver: false,
+    });
+
+    animRef.current.start(({ finished }) => {
+      if (finished) {
+        goNext();
+      }
+    });
+  };
 
   useEffect(() => {
     startProgress();
     return () => animRef.current?.stop();
   }, [currentIndex]);
 
-  const goNext = () => {};
+  const goNext = () => {
+    animRef.current?.stop();
+    if (currentIndex < userStory.stories.length - 1) {
+      setCurrentIndex((prev) => prev + 1);
+    } else {
+      onClose();
+    }
+  };
 
-  const goPrev = () => {};
+  const goPrev = () => {
+    animRef.current?.stop();
+    if (currentIndex > 0) {
+      setCurrentIndex((prev) => prev - 1);
+    } else {
+      onClose();
+    }
+  };
 
   return (
     <Modal visible animationType="fade" statusBarTranslucent>
@@ -76,7 +106,7 @@ export const StoryViewer = ({ userStory, onClose }: StoryViewerProps) => {
           </TouchableOpacity>
         </View>
         {story.mediaType === "video" ? (
-          <></>
+          <StoryVideoPlayer uri={story.mediaUrl} style={styles.media} />
         ) : (
           <Image
             source={{ uri: story.mediaUrl }}
@@ -84,7 +114,18 @@ export const StoryViewer = ({ userStory, onClose }: StoryViewerProps) => {
             resizeMode="contain"
           />
         )}
+        <View style={styles.tapZones}>
+          <TouchableOpacity style={styles.tapHalf} onPress={goPrev} />
+          <TouchableOpacity style={styles.tapHalf} onPress={goNext} />
+        </View>
       </View>
     </Modal>
   );
+};
+
+const StoryVideoPlayer = ({ uri, style }: { uri: string; style: any }) => {
+  const player = useVideoPlayer({ uri }, (p) => {
+    ((p.loop = false), p.play());
+  });
+  return <VideoView player={player} style={style} />;
 };

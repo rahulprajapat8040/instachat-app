@@ -1,5 +1,6 @@
 import { dummyConversationData } from "@/src/assets/assets";
 import { styles } from "@/src/assets/styles/MessagesScreen.styles";
+import { ConvoItem } from "@/src/components/convo-item";
 import { StoriesBar } from "@/src/components/stories-bar";
 import { StoryViewer } from "@/src/components/story-viewer";
 import { Colors } from "@/src/constants/Colors";
@@ -7,7 +8,14 @@ import { Conversation, UserStory } from "@/src/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const MessagesScreen = () => {
@@ -29,6 +37,19 @@ const MessagesScreen = () => {
   useEffect(() => {
     fetchConversations();
   }, []);
+
+  const lowerSearch = search.toLowerCase();
+  const filtered = search
+    ? conversations.filter(
+        (c) =>
+          c?.participant?.name?.toLocaleLowerCase()?.includes(lowerSearch) ||
+          c?.participant?.handle?.toLowerCase()?.includes(lowerSearch),
+      )
+    : conversations;
+
+  const openConvo = (c: Conversation) => {
+    router.push(`/chat/${c._id}`);
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -64,6 +85,37 @@ const MessagesScreen = () => {
         <StoryViewer
           userStory={selectedStory}
           onClose={() => setSelectedStory(null)}
+        />
+      )}
+      <View style={styles.divider} />
+
+      {loading ? (
+        <ActivityIndicator style={{ marginTop: 40 }} color={Colors.primary} />
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(c) => c._id}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => (
+            <ConvoItem
+              convo={item}
+              onPress={() => openConvo(item)}
+              selected={false}
+            />
+          )}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Ionicons
+                name="chatbubbles-outline"
+                size={44}
+                color={Colors.outlineVariant}
+              />
+              <Text style={styles.emptyTitle}>No conversations yet</Text>
+              <Text style={styles.emptySubtitle}>
+                Go to search to start chatting
+              </Text>
+            </View>
+          }
         />
       )}
     </SafeAreaView>
